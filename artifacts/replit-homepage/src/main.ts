@@ -1,5 +1,18 @@
 import { createApp } from "vue";
+import { createRouter, createWebHistory } from "vue-router";
 import App from "./App.vue";
+import HomePage from "./pages/HomePage.vue";
+import KindergartenDashboard from "./pages/KindergartenDashboard.vue";
 import "./index.css";
 
-createApp(App).mount("#app");
+const basePath = import.meta.env.BASE_URL;
+
+const router = createRouter({
+  history: createWebHistory(basePath),
+  routes: [
+    { path: "/", component: HomePage },
+    { path: "/kindergarten", component: KindergartenDashboard },
+  ],
+});
+
+createApp(App).use(router).mount("#app");
