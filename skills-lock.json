@@ -1,6 +1,11 @@
 {
   "version": 1,
   "skills": {
+    "design-vue-page": {
+      "source": "yjwSurCode/surcode-siklls",
+      "sourceType": "github",
+      "computedHash": "d58a095716fa87bac27555467e758dab958f32090306d710e71d8a52117e18f2"
+    },
     "find-skills": {
       "source": "vercel-labs/skills",
       "sourceType": "github",
