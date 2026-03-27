@@ -5,15 +5,16 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
 import KingCom from "@/pages/KindergartenDashboard";
+import MusicCom from "@/pages/ChineseMusicDictionary";
 
 const queryClient = new QueryClient();
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/KingCom" component={KingCom} />
-      <Route component={NotFound} />
+      <Route path="/" component={NotFound} />
+      {/* <Route path="/KingCom" component={KingCom} /> */}
+      {/* <Route component={NotFound} /> */}
     </Switch>
   );
 }
