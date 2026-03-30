@@ -197,6 +197,7 @@ const isLoading = ref(false)
 ## Reference Files
 
 - `references/vue3-patterns.md` — Common Vue 3 composition API patterns and idioms
+- `references/tailwindcss-advanced-layouts.md` — Advanced Tailwind CSS layout techniques: CSS Grid (holy grail, auto-fill/fit, subgrid), Flexbox patterns, container queries, sticky/fixed positioning, scroll snap, aspect ratio, multi-column, fluid sizing with clamp, and print styles
 - `references/responsive-css.md` — Responsive layout recipes and overflow safety patterns
 
 Read these when you need more detailed patterns beyond what's in this file.

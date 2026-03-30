@@ -4,7 +4,7 @@
     "design-vue-page": {
       "source": "yjwSurCode/surcode-siklls",
       "sourceType": "github",
-      "computedHash": "d58a095716fa87bac27555467e758dab958f32090306d710e71d8a52117e18f2"
+      "computedHash": "1397c96a126ba2733e264bee50376c6377d23b263059d47c01772abf24add9bf"
     },
     "find-skills": {
       "source": "vercel-labs/skills",
