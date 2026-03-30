@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>园长管理中心 — 炫兜</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: { brand:'#f07f45', grape:'#7b62e2', jade:'#28956f', honey:'#d9921f', bg:'#f5f1ed' },
+      fontFamily: { sans:['Inter','Noto Sans SC','sans-serif'] },
+    }
+  }
+}
+</script>
+<style>
+[x-cloak]{display:none!important}
+.sidebar-link{transition:all .15s ease}
+.sidebar-link:hover,.sidebar-link.active{background:#fef3ed;color:#f07f45}
+.card{background:#fff;border-radius:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.slide-enter{animation:slideIn .25s ease}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.toast-enter{animation:toastIn .3s ease}
+@keyframes toastIn{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.notif-slide{animation:notifSlide .35s ease}
+@keyframes notifSlide{from{transform:translateY(-30px);opacity:0;max-height:0}to{transform:translateY(0);opacity:1;max-height:120px}}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-thumb{background:#ddd;border-radius:4px}
+/* AI Visual Language */
+@keyframes aiPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(1.15)}}
+@keyframes aiTypeCursor{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes aiDots{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.ai-sparkle{display:inline-flex;color:#7b62e2;animation:aiPulse 2s ease-in-out infinite}
+.ai-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;color:#fff;background:linear-gradient(135deg,#7b62e2,#9b84e8);padding:2px 8px;border-radius:99px;letter-spacing:.02em}
+.ai-card{background:linear-gradient(135deg,#f8f4ff 0%,#fff 100%);border:1px solid rgba(123,98,226,.12);border-left:3px solid #7b62e2}
+.ai-typing-cursor::after{content:'▎';color:#7b62e2;animation:aiTypeCursor .7s step-end infinite;margin-left:1px}
+.ai-dot{width:6px;height:6px;border-radius:50%;background:#7b62e2;display:inline-block;animation:aiDots 1.4s ease-in-out infinite}
+.ai-dot:nth-child(2){animation-delay:.2s}
+.ai-dot:nth-child(3){animation-delay:.4s}
+.ai-fab-ring{animation:aiPulse 2.5s ease-in-out infinite}
+</style>
+</head>
+<body class="bg-bg font-sans text-gray-800" x-data="app()" x-init="init()">
+
+<!-- ========== SIDEBAR ========== -->
+<aside class="fixed left-0 top-0 bottom-0 w-[230px] bg-white border-r border-gray-100 flex flex-col z-30">
+  <div class="px-5 py-5 flex items-center gap-3 border-b border-gray-50">
+    <div class="w-9 h-9 rounded-full bg-brand flex items-center justify-center">
+      <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3l1.5 4.5H18l-3.7 2.7 1.4 4.3L12 12l-3.7 2.5 1.4-4.3L6 7.5h4.5z"/></svg>
+    </div>
+    <div>
+      <div class="font-semibold text-sm">李园长</div>
+      <div class="text-xs text-gray-400">阳光幼儿园</div>
+    </div>
+  </div>
+  <nav class="flex-1 py-3 px-3 space-y-0.5">
+    <template x-for="(item, idx) in sidebarItems" :key="idx">
+      <a href="#" @click.prevent="currentPage=item.page" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-600 relative" :class="currentPage===item.page&&'active'">
+        <span x-html="item.icon" class="w-5 h-5 flex-shrink-0"></span>
+        <span x-text="item.label"></span>
+        <span x-show="item.badge" class="absolute right-3 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full" x-text="item.badge"></span>
+      </a>
+    </template>
+  </nav>
+  <div class="px-3 pb-4 border-t border-gray-50 pt-3 space-y-0.5">
+    <div class="px-3 py-1 text-[10px] font-bold text-gray-300 uppercase tracking-wider">切换演示端</div>
+    <a href="./admin/" class="flex items-center gap-2 px-3 py-2 text-xs text-gray-400 hover:text-warm-600 transition rounded-lg hover:bg-warm-50/80">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/></svg>
+      运营后台
+    </a>
+    <a href="mobile-demo.html" class="flex items-center gap-2 px-3 py-2 text-xs text-gray-400 hover:text-warm-600 transition rounded-lg hover:bg-warm-50/80">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+      教师端 App
+    </a>
+    <a href="parent-demo.html" class="flex items-center gap-2 px-3 py-2 text-xs text-gray-400 hover:text-warm-600 transition rounded-lg hover:bg-warm-50/80">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      家长端小程序
+    </a>
+    <div class="border-t border-gray-100 my-2 mx-1"></div>
+    <a href="/index.html" class="flex items-center gap-2 px-3 py-2 text-xs text-gray-500 hover:text-warm-600 transition rounded-lg hover:bg-warm-50/80">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      返回首页
+    </a>
+    <a href="/bizdoc/viewer.html" class="flex items-center gap-2 px-3 py-2 text-xs text-gray-500 hover:text-warm-600 transition rounded-lg hover:bg-warm-50/80">
+      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      相关文档
+    </a>
+  </div>
+</aside>
+
+<!-- ========== MAIN AREA ========== -->
+<div class="ml-[230px] min-h-screen">
+  <!-- HEADER -->
+  <header class="sticky top-0 bg-bg/80 backdrop-blur-md z-20 px-8 py-4 flex items-center justify-between border-b border-gray-100/60">
+    <h1 class="text-lg font-bold" x-text="pageTitle"></h1>
+    <div class="flex items-center gap-3">
+      <a href="/index.html" class="text-xs text-gray-400 hover:text-warm-600 transition hidden sm:inline">返回首页</a>
+      <a href="/bizdoc/viewer.html" class="text-xs text-gray-400 hover:text-grape-600 transition hidden sm:inline">相关文档</a>
+      <span class="text-sm text-gray-400" x-text="todayStr"></span>
+      <button @click="showNotif=!showNotif" class="relative p-2 rounded-lg hover:bg-white transition">
+        <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+        <span class="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[10px] font-bold min-w-[18px] h-[18px] flex items-center justify-center rounded-full px-1">5</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="px-8 py-6">
+
+    <!-- ==================== PAGE 1: 今日全景 ==================== -->
+    <div x-show="currentPage==='dashboard'" x-cloak>
+      <!-- AI 质量洞察 -->
+      <section class="mb-6" x-show="!aiInsightHidden">
+        <div class="ai-card card p-5 rounded-xl">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="ai-sparkle"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.09 6.26L20.18 10l-6.09 1.74L12 18l-2.09-6.26L3.82 10l6.09-1.74L12 2z"/><path d="M18 7l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3z" opacity=".6"/></svg></span>
+              <span class="ai-badge">AI 洞察</span>
+              <span class="text-sm font-bold text-gray-700">质量周报 · 本周</span>
+            </div>
+            <button @click="refreshAiInsight()" class="text-xs text-grape hover:bg-grape/10 px-2.5 py-1 rounded-lg transition flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+              刷新
+            </button>
+          </div>
+          <div class="space-y-2.5 mb-3">
+            <template x-for="(line, idx) in aiInsightDisplay" :key="idx">
+              <div class="flex items-start gap-2 text-sm">
+                <span class="ai-sparkle mt-0.5"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.09 6.26L20.18 10l-6.09 1.74L12 18l-2.09-6.26L3.82 10l6.09-1.74L12 2z"/></svg></span>
+                <span class="text-gray-600 leading-relaxed" x-text="line.text"></span><span x-show="line.typing" class="inline-block w-[2px] h-[14px] bg-grape ml-0.5 align-middle" style="animation:aiTypeCursor .6s step-end infinite"></span>
+              </div>
+            </template>
+            <div x-show="aiInsightTyping && aiInsightDisplay.length === 0" class="flex items-center gap-1.5 pl-5 pt-1">
+              <span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span>
+              <span class="text-xs text-grape ml-1">AI 正在分析本周数据…</span>
+            </div>
+          </div>
+          <button @click="showToast('已跳转到详细分析页（演示）')" class="text-xs font-medium text-grape hover:underline">查看完整分析 →</button>
+        </div>
+      </section>
+
+      <!-- AI 风险预警 -->
+      <div class="mb-6 ai-card card px-5 py-3 rounded-xl flex items-center gap-3" x-show="!aiAlertDismissed">
+        <span class="ai-sparkle"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.09 6.26L20.18 10l-6.09 1.74L12 18l-2.09-6.26L3.82 10l6.09-1.74L12 2z"/></svg></span>
+        <span class="ai-badge">AI 预警</span>
+        <p class="flex-1 text-sm text-gray-600">检测到<strong>小二班</strong>本周无新增观察记录，已超过园所设定阈值。</p>
+        <button @click="showToast('已分派至何静老师')" class="text-xs font-medium text-white bg-grape px-3 py-1.5 rounded-lg hover:opacity-90 transition shrink-0">一键分派</button>
+        <button @click="aiAlertDismissed=true" class="text-gray-400 hover:text-gray-600 shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg></button>
+      </div>
+
+      <!-- GROUP A: 紧急待办 -->
+      <section class="mb-8">
+        <div class="flex items-center gap-2 mb-4">
+          <span class="w-3 h-3 rounded-full bg-red-500"></span>
+          <h2 class="font-bold text-base">紧急待办</h2>
+          <span class="text-xs text-gray-400 ml-1" x-text="urgentItems.filter(i=>!i.done).length+' 项待处理'"></span>
+        </div>
+        <div x-show="urgentItems.filter(i=>!i.done).length===0" class="card p-6 text-center">
+          <svg class="w-8 h-8 text-jade mx-auto mb-2" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+          <p class="text-jade font-medium">全部处理完毕</p>
+        </div>
+        <div x-show="urgentItems.filter(i=>!i.done).length>0" class="flex gap-4 overflow-x-auto pb-2">
+          <template x-for="(item,idx) in urgentItems" :key="idx">
+            <div x-show="!item.done" class="card p-4 min-w-[260px] flex-shrink-0 border-l-4" :class="item.severity==='red'?'border-red-400':'border-amber-400'">
+              <div class="flex items-center gap-2 mb-2">
+                <span class="w-2 h-2 rounded-full" :class="item.severity==='red'?'bg-red-500':'bg-amber-500'"></span>
+                <span class="text-xs font-medium px-2 py-0.5 rounded-full" :class="item.severity==='red'?'bg-red-50 text-red-600':'bg-amber-50 text-amber-600'" x-text="item.severity==='red'?'紧急':'重要'"></span>
+              </div>
+              <p class="text-sm font-medium mb-1" x-text="item.desc"></p>
+              <p class="text-xs text-gray-400 mb-3" x-text="item.scope"></p>
+              <button @click="item.done=true;showToast('已标记处理: '+item.desc)" class="text-xs font-medium text-white bg-brand px-3 py-1.5 rounded-lg hover:opacity-90 transition">去处理</button>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- GROUP B: 质量趋势 -->
+      <section class="mb-8">
+        <div class="flex items-center gap-2 mb-4">
+          <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+          <h2 class="font-bold text-base">质量趋势</h2>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="card p-6">
+            <h3 class="text-sm font-semibold mb-4 text-gray-500">六维评估雷达</h3>
+            <div class="max-w-[320px] mx-auto"><canvas id="radarChart"></canvas></div>
+          </div>
+          <div class="space-y-4">
+            <div class="card p-5 flex items-center justify-between">
+              <div><p class="text-xs text-gray-400 mb-1">保教质量评分</p><p class="text-3xl font-bold">8.4</p></div>
+              <div class="text-right">
+                <span class="text-jade font-semibold text-sm flex items-center gap-1 justify-end">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg>0.3
+                </span>
+                <p class="text-xs text-gray-400 mt-1">较上月提升</p>
+              </div>
+            </div>
+            <div class="card p-5 flex items-center justify-between">
+              <div><p class="text-xs text-gray-400 mb-1">教案完成率</p><p class="text-3xl font-bold">82%</p></div>
+              <div class="text-right">
+                <span class="text-jade font-semibold text-sm flex items-center gap-1 justify-end">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg>5%
+                </span>
+                <p class="text-xs text-gray-400 mt-1">较上月提升</p>
+              </div>
+            </div>
+            <div class="card p-5 flex items-center justify-between">
+              <div><p class="text-xs text-gray-400 mb-1">观察记录数</p><p class="text-3xl font-bold">42<span class="text-base font-normal text-gray-400 ml-1">条</span></p></div>
+              <div class="text-right">
+                <span class="text-jade font-semibold text-sm flex items-center gap-1 justify-end">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg>12条
+                </span>
+                <p class="text-xs text-gray-400 mt-1">较上月增加</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GROUP C: 本周进展 -->
+      <section>
+        <div class="flex items-center gap-2 mb-4">
+          <span class="w-3 h-3 rounded-full bg-jade"></span>
+          <h2 class="font-bold text-base">本周进展</h2>
+        </div>
+        <div class="card p-6 space-y-5">
+          <template x-for="(p,idx) in weekProgress" :key="idx">
+            <div class="cursor-pointer group" @click="showToast('查看详情: '+p.label)">
+              <div class="flex justify-between text-sm mb-1.5">
+                <span class="font-medium group-hover:text-brand transition" x-text="p.label"></span>
+                <span class="text-gray-400" x-text="p.current+'/'+p.total+' ('+p.pct+'%)'"></span>
+              </div>
+              <div class="w-full bg-gray-100 rounded-full h-2.5">
+                <div class="h-2.5 rounded-full transition-all" :style="'width:'+p.pct+'%'" :class="p.pct>=90?'bg-jade':p.pct>=70?'bg-brand':'bg-amber-400'"></div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== PAGE 2: 班级视图 ==================== -->
+    <div x-show="currentPage==='classes'" x-cloak>
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <template x-for="(c,idx) in classes" :key="idx">
+          <div @click="openClassDetail(c)" class="card p-5 cursor-pointer hover:shadow-md transition border-l-4" :class="c.status==='good'?'border-jade':c.status==='warn'?'border-amber-400':'border-red-400'">
+            <div class="flex items-start justify-between mb-3">
+              <div>
+                <h3 class="font-bold text-base" x-text="c.name"></h3>
+                <p class="text-xs text-gray-400 mt-0.5" x-text="c.teachers.join(' / ')"></p>
+              </div>
+              <div class="relative w-14 h-14">
+                <svg class="w-14 h-14 -rotate-90" viewBox="0 0 44 44">
+                  <circle cx="22" cy="22" r="18" fill="none" stroke="#f0f0f0" stroke-width="4"/>
+                  <circle cx="22" cy="22" r="18" fill="none" :stroke="c.status==='good'?'#28956f':c.status==='warn'?'#d9921f':'#ef4444'" stroke-width="4" stroke-linecap="round" :stroke-dasharray="(c.quality/100*113)+' 113'"/>
+                </svg>
+                <span class="absolute inset-0 flex items-center justify-center text-xs font-bold" x-text="c.quality"></span>
+              </div>
+            </div>
+            <div class="grid grid-cols-4 gap-2 text-center mb-3">
+              <div><p class="text-lg font-bold" x-text="c.attendance"></p><p class="text-[10px] text-gray-400">出勤</p></div>
+              <div><p class="text-lg font-bold" x-text="c.observations"></p><p class="text-[10px] text-gray-400">观察</p></div>
+              <div><p class="text-lg font-bold" x-text="c.records"></p><p class="text-[10px] text-gray-400">记录</p></div>
+              <div><p class="text-lg font-bold" :class="c.risks>0?'text-red-500':'text-jade'" x-text="c.risks"></p><p class="text-[10px] text-gray-400">风险</p></div>
+            </div>
+            <template x-if="c.alerts.length>0">
+              <div class="space-y-1">
+                <template x-for="a in c.alerts" :key="a">
+                  <p class="text-xs text-amber-600 bg-amber-50 px-2 py-1 rounded flex items-center gap-1">
+                    <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span x-text="a"></span>
+                  </p>
+                </template>
+              </div>
+            </template>
+          </div>
+        </template>
+      </div>
+
+      <!-- Class Drill-down Panel -->
+      <div x-show="classDetail" x-cloak class="fixed inset-0 z-40" @click.self="classDetail=null">
+        <div class="absolute inset-0 bg-black/20" @click="classDetail=null"></div>
+        <div x-show="classDetail" class="slide-enter absolute right-0 top-0 bottom-0 w-[560px] bg-white shadow-2xl overflow-y-auto">
+          <template x-if="classDetail">
+            <div class="p-6">
+              <div class="flex items-center justify-between mb-6">
+                <div>
+                  <h2 class="text-xl font-bold" x-text="classDetail.name"></h2>
+                  <p class="text-sm text-gray-400" x-text="classDetail.teachers.join(' / ')"></p>
+                </div>
+                <button @click="classDetail=null" class="p-2 hover:bg-gray-100 rounded-lg">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+              <div class="grid grid-cols-4 gap-3 mb-6">
+                <div class="card p-3 text-center border"><p class="text-2xl font-bold text-jade" x-text="classDetail.attendance"></p><p class="text-[10px] text-gray-400">到园</p></div>
+                <div class="card p-3 text-center border"><p class="text-2xl font-bold text-red-400" x-text="classDetail.total-classDetail.attendance"></p><p class="text-[10px] text-gray-400">缺勤</p></div>
+                <div class="card p-3 text-center border"><p class="text-2xl font-bold text-grape" x-text="classDetail.observations"></p><p class="text-[10px] text-gray-400">观察</p></div>
+                <div class="card p-3 text-center border"><p class="text-2xl font-bold" x-text="classDetail.quality"></p><p class="text-[10px] text-gray-400">质量分</p></div>
+              </div>
+              <!-- AI 班级摘要 -->
+              <div class="ai-card rounded-xl p-4 mb-6">
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="ai-sparkle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.09 6.26L20.18 10l-6.09 1.74L12 18l-2.09-6.26L3.82 10l6.09-1.74L12 2z"/></svg></span>
+                  <span class="ai-badge">AI</span>
+                  <span class="text-xs font-semibold text-gray-500">班级周摘要</span>
+                </div>
+                <p class="text-sm text-gray-600 leading-relaxed" x-text="classDetail.name + '本周整体表现良好，出勤率 ' + Math.round(classDetail.attendance/classDetail.total*100) + '%。观察记录 ' + classDetail.observations + ' 条，' + (classDetail.observations >= 6 ? '达到园均水平。' : '低于园均水平，建议加强。') + (classDetail.risks > 0 ? ' 存在 ' + classDetail.risks + ' 项风险需关注。' : ' 暂无突出风险。')"></p>
+                <button @click="showToast('AI 正在生成本周班级报告…')" class="mt-2 text-xs font-medium text-grape hover:bg-grape/10 px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" class="text-grape"><path d="M12 2l2.09 6.26L20.18 10l-6.09 1.74L12 18l-2.09-6.26L3.82 10l6.09-1.74L12 2z"/></svg>
+                  AI 生成本周班级报告
+                </button>
+              </div>
+              <!-- Focus Children -->
+              <div class="mb-6">
+                <h3 class="text-sm font-semibold mb-3 text-gray-500">重点关注幼儿</h3>
+                <div class="space-y-2">
+                  <template x-for="child in classDetail.focusChildren" :key="child.name">
+                    <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
+                      <div class="w-8 h-8 rounded-full bg-grape/10 text-grape flex items-center justify-center text-xs font-bold" x-text="child.name[0]"></div>
+                      <div class="flex-1"><p class="text-sm font-medium" x-text="child.name"></p><p class="text-xs text-gray-400" x-text="child.note"></p></div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+              <!-- Risk Items -->
+              <div class="mb-6">
+                <h3 class="text-sm font-semibold mb-3 text-gray-500">风险项目</h3>
+                <template x-for="r in classDetail.riskItems" :key="r">
+                  <div class="flex items-center justify-between p-3 bg-red-50 rounded-xl mb-2">
+                    <p class="text-sm text-red-700" x-text="r"></p>
+                    <button @click="showToast('已分派: '+r)" class="text-xs bg-red-500 text-white px-2 py-1 rounded-lg">分派</button>
+                  </div>
+                </template>
+                <p x-show="classDetail.riskItems.length===0" class="text-sm text-jade">暂无风险项</p>
+              </div>
+              <!-- Today Timeline -->
+              <div class="mb-6">
+                <h3 class="text-sm font-semibold mb-3 text-gray-500">今日时间线</h3>
+                <div class="space-y-0 relative pl-6">
+                  <div class="absolute left-[9px] top-2 bottom-2 w-0.5 bg-gray-200"></div>
+                  <template x-for="t in classDetail.timeline" :key="t.time">
+                    <div class="relative flex items-start gap-3 pb-3">
+                      <div class="absolute left-[-15px] top-1 w-2.5 h-2.5 rounded-full border-2 border-brand bg-white"></div>
+                      <span class="text-xs text-gray-400 w-10 flex-shrink-0 pt-0.5" x-text="t.time"></span>
+                      <span class="text-sm" x-text="t.event"></span>
+                    </div>
+                  </template>
+                </div>
+              </div>
+              <!-- Teacher Work Stats -->
+              <div class="mb-6">
+                <h3 class="text-sm font-semibold mb-3 text-gray-500">教师工作对比</h3>
+                <div class="grid grid-cols-2 gap-3">
+                  <template x-for="t in classDetail.teacherStats" :key="t.name">
+                    <div class="card border p-3">
+                      <p class="font-medium text-sm mb-2" x-text="t.name"></p>
+                      <div class="space-y-1 text-xs text-gray-500">
+                        <p>观察记录: <span class="font-bold text-gray-800" x-text="t.obs"></span></p>
+                        <p>教案完成: <span class="font-bold text-gray-800" x-text="t.plans"></span></p>
+                        <p>AI采纳率: <span class="font-bold text-gray-800" x-text="t.aiRate"></span></p>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+              <!-- Inspection Readiness -->
+              <div>
+                <h3 class="text-sm font-semibold mb-3 text-gray-500">迎评准备度</h3>
+                <div class="space-y-3">
+                  <template x-for="ip in classDetail.inspection" :key="ip.label">
+                    <div>
+                      <div class="flex justify-between text-xs mb-1"><span x-text="ip.label"></span><span class="text-gray-400" x-text="ip.pct+'%'"></span></div>
+                      <div class="w-full bg-gray-100 rounded-full h-2"><div class="h-2 rounded-full" :class="ip.pct>=80?'bg-jade':'bg-amber-400'" :style="'width:'+ip.pct+'%'"></div></div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 3: 教师视图 ==================== -->
+    <div x-show="currentPage==='teachers'" x-cloak>
+      <div class="card overflow-hidden">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="text-left px-5 py-3 font-semibold cursor-pointer hover:text-brand" @click="sortTeachers('name')">姓名</th>
+              <th class="text-left px-5 py-3 font-semibold">班级</th>
+              <th class="text-center px-5 py-3 font-semibold cursor-pointer hover:text-brand" @click="sortTeachers('obs')">本月观察</th>
+              <th class="text-center px-5 py-3 font-semibold cursor-pointer hover:text-brand" @click="sortTeachers('records')">本月记录</th>
+              <th class="text-center px-5 py-3 font-semibold cursor-pointer hover:text-brand" @click="sortTeachers('aiRate')"><span class="ai-sparkle inline-block mr-1" style="vertical-align:middle"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.09 6.26L20.18 10l-6.09 1.74L12 18l-2.09-6.26L3.82 10l6.09-1.74L12 2z"/></svg></span>AI采纳率</th>
+              <th class="text-center px-5 py-3 font-semibold cursor-pointer hover:text-brand" @click="sortTeachers('archiveRate')">归档率</th>
+              <th class="text-center px-5 py-3 font-semibold">状态</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-50">
+            <template x-for="t in teachers" :key="t.name">
+              <tr class="hover:bg-gray-50/50 cursor-pointer transition" @click="selectedTeacher=t">
+                <td class="px-5 py-3">
+                  <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white" :style="'background:'+t.color" x-text="t.name[0]"></div>
+                    <span class="font-medium" x-text="t.name"></span>
+                  </div>
+                </td>
+                <td class="px-5 py-3 text-gray-500" x-text="t.className"></td>
+                <td class="px-5 py-3 text-center font-semibold" x-text="t.obs"></td>
+                <td class="px-5 py-3 text-center font-semibold" x-text="t.records"></td>
+                <td class="px-5 py-3 text-center font-semibold" x-text="t.aiRate+'%'"></td>
+                <td class="px-5 py-3 text-center font-semibold" x-text="t.archiveRate+'%'"></td>
+                <td class="px-5 py-3 text-center">
+                  <span class="px-2 py-0.5 rounded-full text-xs font-medium" :class="t.online?'bg-emerald-50 text-jade':'bg-gray-100 text-gray-400'" x-text="t.online?'活跃':'离线'"></span>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Teacher Detail Panel -->
+      <div x-show="selectedTeacher" x-cloak class="fixed inset-0 z-40" @click.self="selectedTeacher=null">
+        <div class="absolute inset-0 bg-black/20" @click="selectedTeacher=null"></div>
+        <div x-show="selectedTeacher" class="slide-enter absolute right-0 top-0 bottom-0 w-[480px] bg-white shadow-2xl overflow-y-auto">
+          <template x-if="selectedTeacher">
+            <div class="p-6">
+              <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-full flex items-center justify-center text-lg font-bold text-white" :style="'background:'+selectedTeacher.color" x-text="selectedTeacher.name[0]"></div>
+                  <div><h2 class="text-lg font-bold" x-text="selectedTeacher.name"></h2><p class="text-sm text-gray-400" x-text="selectedTeacher.className+' · '+selectedTeacher.role"></p></div>
+                </div>
+                <button @click="selectedTeacher=null" class="p-2 hover:bg-gray-100 rounded-lg">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-3 mb-6">
+                <div class="card border p-4 text-center"><p class="text-2xl font-bold text-grape" x-text="selectedTeacher.obs"></p><p class="text-xs text-gray-400">本月观察</p></div>
+                <div class="card border p-4 text-center"><p class="text-2xl font-bold text-brand" x-text="selectedTeacher.records"></p><p class="text-xs text-gray-400">本月记录</p></div>
+                <div class="card border p-4 text-center"><p class="text-2xl font-bold text-jade" x-text="selectedTeacher.aiRate+'%'"></p><p class="text-xs text-gray-400">AI采纳率</p></div>
+                <div class="card border p-4 text-center"><p class="text-2xl font-bold text-honey" x-text="selectedTeacher.archiveRate+'%'"></p><p class="text-xs text-gray-400">归档率</p></div>
+              </div>
+              <!-- AI 教师成长建议 -->
+              <div class="ai-card rounded-xl p-4 mb-6">
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="ai-sparkle"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.09 6.26L20.18 10l-6.09 1.74L12 18l-2.09-6.26L3.82 10l6.09-1.74L12 2z"/></svg></span>
+                  <span class="ai-badge">AI</span>
+                  <span class="text-xs font-semibold text-gray-500">成长建议</span>
+                </div>
+                <p class="text-sm text-gray-600 leading-relaxed" x-text="'根据 ' + selectedTeacher.name + ' 近期数据：AI 采纳率 ' + selectedTeacher.aiRate + '%' + (selectedTeacher.aiRate >= 80 ? '，表现优秀' : selectedTeacher.aiRate >= 60 ? '，处于中等水平' : '，有较大提升空间') + '。' + (selectedTeacher.obs >= 15 ? '观察记录数充足，建议深化单个幼儿的连续追踪。' : '建议增加每日观察频次，可借助 AI 建议提高效率。')"></p>
+              </div>
+              <h3 class="text-sm font-semibold text-gray-500 mb-3">本周工作明细</h3>
+              <div class="space-y-2">
+                <div class="p-3 bg-gray-50 rounded-xl text-sm"><span class="text-gray-400 mr-2">周一</span>完成3篇观察记录，1份教案</div>
+                <div class="p-3 bg-gray-50 rounded-xl text-sm"><span class="text-gray-400 mr-2">周二</span>参加教研活动，AI辅助生成2篇记录</div>
+                <div class="p-3 bg-gray-50 rounded-xl text-sm"><span class="text-gray-400 mr-2">周三</span>家长沟通3人次，完成安全巡检</div>
+                <div class="p-3 bg-gray-50 rounded-xl text-sm"><span class="text-gray-400 mr-2">今天</span>已提交晨检记录，待完成教案</div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 4: 迎评总控 ==================== -->
+    <div x-show="currentPage==='evaluation'" x-cloak>
+      <div class="card p-6 mb-6">
+        <div class="flex flex-col sm:flex-row items-center gap-8">
+          <div class="relative w-32 h-32 flex-shrink-0">
+            <svg class="w-32 h-32 -rotate-90" viewBox="0 0 44 44">
+              <circle cx="22" cy="22" r="18" fill="none" stroke="#f0f0f0" stroke-width="3.5"/>
+              <circle cx="22" cy="22" r="18" fill="none" stroke="#7b62e2" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="88.2 113"/>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span class="text-3xl font-bold text-grape">78%</span>
+              <span class="text-[10px] text-gray-400">整体就绪</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-6 flex-1">
+            <div class="text-center"><p class="text-3xl font-bold">156</p><p class="text-xs text-gray-400 mt-1">可用证据</p></div>
+            <div class="text-center"><p class="text-3xl font-bold text-red-500">14</p><p class="text-xs text-gray-400 mt-1">待补缺口</p></div>
+            <div class="text-center"><p class="text-3xl font-bold text-jade">92%</p><p class="text-xs text-gray-400 mt-1">整改闭环</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <template x-for="(dim,dIdx) in evalDimensions" :key="dIdx">
+          <div class="card overflow-hidden">
+            <button @click="dim.open=!dim.open" class="w-full flex items-center justify-between px-5 py-4 hover:bg-gray-50 transition">
+              <div class="flex items-center gap-3">
+                <span class="text-sm font-bold" x-text="dim.name"></span>
+                <span class="text-xs px-2 py-0.5 rounded-full font-medium" :class="dim.pct>=85?'bg-emerald-50 text-jade':dim.pct>=75?'bg-amber-50 text-amber-600':'bg-red-50 text-red-500'" x-text="dim.pct+'%'"></span>
+                <span x-show="dim.pct<75" class="text-[10px] bg-red-500 text-white px-1.5 py-0.5 rounded-full font-medium">薄弱</span>
+                <span class="ai-badge ml-1" style="font-size:9px;padding:1px 6px" x-text="'AI: '+(dim.pct>=85?'达标':'需关注')"></span>
+              </div>
+              <svg class="w-4 h-4 text-gray-400 transition-transform duration-200" :class="dim.open&&'rotate-180'" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div x-show="dim.open" x-transition class="border-t border-gray-50">
+              <div class="divide-y divide-gray-50">
+                <template x-for="sub in dim.subs" :key="sub.name">
+                  <div class="px-5 py-3 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                      <span class="text-sm" x-text="sub.name"></span>
+                      <span class="text-xs text-gray-400" x-text="sub.evidence+' 份证据'"></span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs px-2 py-0.5 rounded-full font-medium" :class="sub.status==='达标'?'bg-emerald-50 text-jade':sub.status==='部分达标'?'bg-amber-50 text-amber-600':'bg-red-50 text-red-500'" x-text="sub.status"></span>
+                      <button @click.stop="showToast('已分派: '+sub.name)" class="text-xs text-grape hover:bg-grape/10 px-2 py-1 rounded-lg transition">分派</button>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- AI 证据缺口分析 -->
+      <div class="ai-card card p-5 rounded-xl mt-6 mb-2">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="ai-sparkle"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.09 6.26L20.18 10l-6.09 1.74L12 18l-2.09-6.26L3.82 10l6.09-1.74L12 2z"/></svg></span>
+            <span class="ai-badge">AI 分析</span>
+            <span class="text-sm font-bold text-gray-700">证据缺口扫描</span>
+          </div>
+          <button @click="runAiGapScan()" class="px-4 py-1.5 bg-grape text-white text-xs font-medium rounded-lg hover:opacity-90 transition flex items-center gap-1.5" :disabled="aiGapScanning">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" class="text-white"><path d="M12 2l2.09 6.26L20.18 10l-6.09 1.74L12 18l-2.09-6.26L3.82 10l6.09-1.74L12 2z"/></svg>
+            <span x-text="aiGapScanning ? 'AI 分析中…' : 'AI 扫描缺口'"></span>
+          </button>
+        </div>
+        <div x-show="aiGapDisplay.length > 0" class="space-y-2">
+          <template x-for="(gap, gi) in aiGapDisplay" :key="gi">
+            <div class="flex items-center justify-between p-3 bg-white rounded-lg border border-grape/10">
+              <div class="flex items-center gap-2">
+                <span class="ai-sparkle"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.09 6.26L20.18 10l-6.09 1.74L12 18l-2.09-6.26L3.82 10l6.09-1.74L12 2z"/></svg></span>
+                <span class="text-sm text-gray-700" x-text="gap.text"></span><span x-show="gap.typing" class="inline-block w-[2px] h-[14px] bg-grape ml-0.5 align-middle" style="animation:aiTypeCursor .6s step-end infinite"></span>
+              </div>
+              <span x-show="!gap.typing" class="text-xs px-2 py-0.5 rounded-full font-medium" :class="gap.level==='缺口大'?'bg-red-50 text-red-500':'bg-amber-50 text-amber-600'" x-text="gap.level"></span>
+            </div>
+          </template>
+        </div>
+        <div x-show="aiGapScanning" class="flex items-center gap-2 py-3">
+          <span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span>
+          <span class="text-xs text-grape ml-1">正在对比指标库与现有证据…</span>
+        </div>
+        <div x-show="aiGapDisplay.length === 0 && !aiGapScanning" class="text-xs text-gray-400 py-2">点击"AI 扫描缺口"开始分析</div>
+      </div>
+
+      <div class="flex gap-4 mt-6">
+        <button @click="showToast('自评报告已导出')" class="px-6 py-2.5 bg-grape text-white rounded-xl text-sm font-medium hover:opacity-90 transition">导出自评报告</button>
+        <button @click="showToast('迎评材料包已导出')" class="px-6 py-2.5 bg-white border border-grape text-grape rounded-xl text-sm font-medium hover:bg-grape/5 transition">导出迎评材料包</button>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 5: 整改中心 ==================== -->
+    <div x-show="currentPage==='rectification'" x-cloak>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- 待处理 -->
+        <div>
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-3 h-3 rounded-full bg-red-500"></span>
+            <h3 class="font-bold text-sm">待处理</h3>
+            <span class="text-xs bg-red-50 text-red-500 px-1.5 py-0.5 rounded-full">3</span>
+          </div>
+          <div class="space-y-3">
+            <template x-for="item in kanban.todo" :key="item.title">
+              <div class="card p-4 border-l-4 border-red-400">
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="text-xs px-1.5 py-0.5 rounded-full font-medium" :class="item.priority==='P0'?'bg-red-100 text-red-600':'bg-amber-50 text-amber-600'" x-text="item.priority"></span>
+                  <span class="text-xs text-gray-400" x-text="item.source"></span>
+                </div>
+                <p class="text-sm font-medium mb-2" x-text="item.title"></p>
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <div class="w-5 h-5 rounded-full bg-gray-200 flex items-center justify-center text-[9px] font-bold" x-text="item.assignee[0]"></div>
+                    <span class="text-xs text-gray-400" x-text="item.assignee"></span>
+                  </div>
+                  <span class="text-[10px] text-red-400" x-text="'截止 '+item.deadline"></span>
+                </div>
+                <button @click="showToast('已分派: '+item.title)" class="mt-3 w-full text-xs bg-red-50 text-red-600 py-1.5 rounded-lg hover:bg-red-100 transition font-medium">分派</button>
+              </div>
+            </template>
+          </div>
+        </div>
+        <!-- 整改中 -->
+        <div>
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+            <h3 class="font-bold text-sm">整改中</h3>
+            <span class="text-xs bg-amber-50 text-amber-600 px-1.5 py-0.5 rounded-full">2</span>
+          </div>
+          <div class="space-y-3">
+            <template x-for="item in kanban.inProgress" :key="item.title">
+              <div class="card p-4 border-l-4 border-amber-400">
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="text-xs px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-600 font-medium" x-text="item.priority"></span>
+                  <span class="text-xs text-gray-400" x-text="item.source"></span>
+                </div>
+                <p class="text-sm font-medium mb-2" x-text="item.title"></p>
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <div class="w-5 h-5 rounded-full bg-amber-100 flex items-center justify-center text-[9px] font-bold text-amber-700" x-text="item.assignee[0]"></div>
+                    <span class="text-xs text-gray-400" x-text="item.assignee"></span>
+                  </div>
+                  <span class="text-[10px] text-amber-500" x-text="'截止 '+item.deadline"></span>
+                </div>
+                <button @click="showToast('已标记完成: '+item.title)" class="mt-3 w-full text-xs bg-amber-50 text-amber-700 py-1.5 rounded-lg hover:bg-amber-100 transition font-medium">标记完成</button>
+              </div>
+            </template>
+          </div>
+        </div>
+        <!-- 已闭环 -->
+        <div>
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-3 h-3 rounded-full bg-jade"></span>
+            <h3 class="font-bold text-sm">已闭环</h3>
+            <span class="text-xs bg-emerald-50 text-jade px-1.5 py-0.5 rounded-full">4</span>
+          </div>
+          <div class="space-y-3">
+            <template x-for="item in kanban.done" :key="item.title">
+              <div class="card p-4 border-l-4 border-jade opacity-75">
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="text-xs px-1.5 py-0.5 rounded-full bg-emerald-50 text-jade font-medium">已闭环</span>
+                  <span class="text-xs text-gray-400" x-text="item.source"></span>
+                </div>
+                <p class="text-sm font-medium mb-2 line-through text-gray-400" x-text="item.title"></p>
+                <div class="flex items-center gap-2">
+                  <div class="w-5 h-5 rounded-full bg-emerald-50 flex items-center justify-center text-[9px] font-bold text-jade" x-text="item.assignee[0]"></div>
+                  <span class="text-xs text-gray-400" x-text="item.assignee"></span>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== 作息管理 ======== -->
+    <div x-show="currentPage==='schedule'" x-cloak>
+      <!-- 顶栏 -->
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h2 class="text-lg font-bold">作息模板管理</h2>
+          <p class="text-xs text-gray-400 mt-0.5">按年龄班和季节为每个班级配置一日作息时间线</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button @click="showToast('从系统模板库克隆（Demo）')" class="text-xs px-3 py-2 rounded-lg bg-grape/10 text-grape font-medium hover:bg-grape/20 transition">📥 克隆系统模板</button>
+          <button @click="showToast('创建空白模板（Demo）')" class="text-xs px-3 py-2 rounded-lg bg-brand text-white font-medium hover:bg-brand/90 transition">+ 新建模板</button>
+        </div>
+      </div>
+
+      <!-- 筛选 -->
+      <div class="flex items-center gap-3 mb-4">
+        <span class="text-xs text-gray-500 font-medium">年龄班</span>
+        <template x-for="ag in ['全部','小班','中班','大班']" :key="ag">
+          <button @click="scheduleFilterAge=ag" class="text-xs px-2.5 py-1 rounded-full transition font-medium"
+            :class="scheduleFilterAge===ag ? 'bg-brand text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'" x-text="ag"></button>
+        </template>
+        <span class="text-xs text-gray-300 mx-1">|</span>
+        <span class="text-xs text-gray-500 font-medium">季节</span>
+        <template x-for="ss in ['全部','夏令','冬令']" :key="ss">
+          <button @click="scheduleFilterSeason=ss" class="text-xs px-2.5 py-1 rounded-full transition font-medium"
+            :class="scheduleFilterSeason===ss ? 'bg-brand text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'" x-text="ss"></button>
+        </template>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-5" x-show="!scheduleEditId">
+        <template x-for="tpl in filteredScheduleTemplates" :key="tpl.id">
+          <div class="card p-5 hover:shadow-md transition relative">
+            <!-- 状态标记 -->
+            <div class="absolute top-4 right-4">
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-bold"
+                :class="tpl.status==='active' ? 'bg-emerald-50 text-jade' : tpl.status==='draft' ? 'bg-amber-50 text-amber-600' : 'bg-gray-100 text-gray-400'"
+                x-text="tpl.status==='active' ? '生效中' : tpl.status==='draft' ? '草稿' : '已归档'"></span>
+            </div>
+            <!-- 标题 -->
+            <div class="flex items-center gap-3 mb-3">
+              <div class="w-10 h-10 rounded-2xl bg-brand/10 flex items-center justify-center text-lg">🕐</div>
+              <div>
+                <div class="font-bold text-sm" x-text="tpl.name"></div>
+                <div class="text-[10px] text-gray-400 mt-0.5">
+                  <span x-text="tpl.ageGroup"></span> · <span x-text="tpl.season"></span> · <span x-text="tpl.slotCount + ' 个环节'"></span>
+                </div>
+              </div>
+            </div>
+            <!-- 时间轴预览 -->
+            <div class="flex items-center gap-0.5 mb-3 overflow-x-auto pb-1">
+              <template x-for="(sl, si) in tpl.slots" :key="si">
+                <div class="flex items-center gap-0.5 shrink-0">
+                  <div class="h-7 rounded-md flex items-center gap-1 px-1.5 text-[9px] font-medium border"
+                    :style="`background:${sl.color}10;border-color:${sl.color}30;color:${sl.color}`"
+                    :title="sl.title + ' ' + sl.start + '-' + sl.end">
+                    <span x-text="sl.icon"></span>
+                    <span x-text="sl.title.length > 4 ? sl.title.slice(0,4) : sl.title"></span>
+                  </div>
+                  <svg x-show="si < tpl.slots.length - 1" width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+                </div>
+              </template>
+            </div>
+            <!-- 合规 & 绑定 -->
+            <div class="flex items-center gap-3 text-[10px]">
+              <span class="flex items-center gap-1" :class="tpl.compliance ? 'text-jade' : 'text-red-500'">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path x-show="tpl.compliance" d="M20 6L9 17l-5-5"/>
+                  <path x-show="!tpl.compliance" d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+                <span x-text="tpl.compliance ? '合规达标' : '合规未达标'"></span>
+              </span>
+              <span class="text-gray-300">|</span>
+              <span class="text-gray-400" x-text="'户外 ' + tpl.outdoorMin + ' min'"></span>
+              <span class="text-gray-300">|</span>
+              <span class="text-gray-500 font-medium" x-text="tpl.usedBy.length ? '已绑定: ' + tpl.usedBy.join('、') : '未绑定班级'"></span>
+            </div>
+            <!-- 操作 -->
+            <div class="flex items-center gap-2 mt-4 pt-3 border-t border-gray-50">
+              <button @click="scheduleEditId = tpl.id" class="text-xs px-3 py-1.5 rounded-lg bg-brand/10 text-brand font-medium hover:bg-brand/20 transition">编辑</button>
+              <button @click="showToast(tpl.status==='active' ? '已切换为草稿' : '已激活')" class="text-xs px-3 py-1.5 rounded-lg bg-gray-100 text-gray-500 font-medium hover:bg-gray-200 transition" x-text="tpl.status==='active' ? '停用' : '激活'"></button>
+              <button @click="showToast('已克隆: ' + tpl.name)" class="text-xs px-3 py-1.5 rounded-lg bg-gray-100 text-gray-500 font-medium hover:bg-gray-200 transition">克隆</button>
+              <button @click="showToast('已删除（Demo）')" class="text-xs px-3 py-1.5 rounded-lg text-red-400 hover:bg-red-50 transition ml-auto">删除</button>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- 编辑视图 -->
+      <div x-show="scheduleEditId && editingTemplate" x-cloak class="card p-6">
+        <div class="flex items-center justify-between mb-5">
+          <div class="flex items-center gap-3">
+            <button @click="scheduleEditId=''" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200 transition">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <div>
+              <h3 class="font-bold" x-text="editingTemplate?.name"></h3>
+              <p class="text-xs text-gray-400" x-text="editingTemplate?.ageGroup + ' · ' + editingTemplate?.season"></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] px-2 py-0.5 rounded-full font-bold"
+              :class="editingTemplate?.compliance ? 'bg-emerald-50 text-jade' : 'bg-red-50 text-red-500'"
+              x-text="editingTemplate?.compliance ? '✓ 合规达标' : '✕ 合规未达标'"></span>
+            <button @click="showToast('已保存'); scheduleEditId=''" class="text-xs px-4 py-2 rounded-lg bg-brand text-white font-medium hover:bg-brand/90 transition">保存</button>
+          </div>
+        </div>
+
+        <!-- 合规摘要 -->
+        <div class="grid grid-cols-4 gap-3 mb-5">
+          <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <div class="text-[10px] text-gray-400 mb-1">户外活动</div>
+            <div class="text-sm font-bold" :class="editingTemplate?.outdoorMin >= 120 ? 'text-jade' : 'text-red-500'" x-text="editingTemplate?.outdoorMin + ' min'"></div>
+            <div class="text-[9px] text-gray-300 mt-0.5">要求 ≥ 120min</div>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <div class="text-[10px] text-gray-400 mb-1">午睡时长</div>
+            <div class="text-sm font-bold text-jade">120 min</div>
+            <div class="text-[9px] text-gray-300 mt-0.5">合理范围</div>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <div class="text-[10px] text-gray-400 mb-1">集体教学</div>
+            <div class="text-sm font-bold text-jade">30 min</div>
+            <div class="text-[9px] text-gray-300 mt-0.5">中班建议 ≤ 25min</div>
+          </div>
+          <div class="bg-gray-50 rounded-xl p-3 text-center">
+            <div class="text-[10px] text-gray-400 mb-1">环节总数</div>
+            <div class="text-sm font-bold text-gray-700" x-text="editingTemplate?.slotCount"></div>
+            <div class="text-[9px] text-gray-300 mt-0.5">—</div>
+          </div>
+        </div>
+
+        <!-- 可视化时间轴 -->
+        <div class="space-y-0">
+          <template x-for="(sl, si) in (editingTemplate?.slots || [])" :key="si">
+            <div class="flex items-center gap-3 py-2.5 border-b border-gray-50 last:border-b-0 hover:bg-gray-50/50 rounded-lg px-2 -mx-2 transition group">
+              <!-- 节点 -->
+              <div class="w-8 h-8 rounded-xl flex items-center justify-center text-sm shrink-0" :style="`background:${sl.color}15`">
+                <span x-text="sl.icon"></span>
+              </div>
+              <!-- 时间 -->
+              <div class="w-[100px] shrink-0">
+                <div class="text-xs font-mono font-bold text-gray-700" x-text="sl.start + ' – ' + sl.end"></div>
+              </div>
+              <!-- 标题 -->
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-medium" x-text="sl.title"></span>
+                  <span class="text-[9px] px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-400" x-text="sl.type"></span>
+                  <span x-show="sl.hasContent" class="text-[9px] px-1.5 py-0.5 rounded-full bg-grape/10 text-grape font-medium">可绑课件</span>
+                </div>
+              </div>
+              <!-- 操作 -->
+              <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition shrink-0">
+                <button @click="showToast('编辑环节: '+sl.title)" class="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center hover:bg-gray-200 text-gray-400">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </button>
+                <button @click="showToast('删除环节: '+sl.title)" class="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center hover:bg-red-50 text-gray-400 hover:text-red-400">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+                </button>
+              </div>
+            </div>
+          </template>
+        </div>
+        <button @click="showToast('添加环节（Demo）')" class="mt-3 w-full py-2 border-2 border-dashed border-gray-200 rounded-xl text-xs text-gray-400 hover:border-brand hover:text-brand transition font-medium">+ 添加环节</button>
+
+        <!-- 班级绑定 -->
+        <div class="mt-6 pt-4 border-t border-gray-100">
+          <h4 class="font-bold text-sm mb-3">班级绑定</h4>
+          <div class="flex flex-wrap gap-2">
+            <template x-for="cls in (editingTemplate?.usedBy || [])" :key="cls">
+              <span class="text-xs px-3 py-1.5 rounded-full bg-brand/10 text-brand font-medium flex items-center gap-1">
+                <span x-text="cls"></span>
+                <button @click="showToast('解绑: '+cls)" class="hover:text-red-500 ml-0.5">✕</button>
+              </span>
+            </template>
+            <button @click="showToast('选择班级绑定（Demo）')" class="text-xs px-3 py-1.5 rounded-full border border-dashed border-gray-300 text-gray-400 hover:border-brand hover:text-brand transition">+ 绑定班级</button>
+          </div>
+        </div>
+
+        <!-- 例行任务绑定 -->
+        <div class="mt-5 pt-4 border-t border-gray-100">
+          <h4 class="font-bold text-sm mb-3">例行任务时间窗口</h4>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="bg-gray-50 rounded-xl p-3 flex items-center gap-3">
+              <span class="text-lg">🩺</span>
+              <div class="flex-1">
+                <div class="text-xs font-bold">晨检</div>
+                <div class="text-[10px] text-gray-400">07:30 – 09:00 · 全班逐人</div>
+              </div>
+              <button @click="showToast('编辑时间窗口')" class="text-[10px] text-brand">编辑</button>
+            </div>
+            <div class="bg-gray-50 rounded-xl p-3 flex items-center gap-3">
+              <span class="text-lg">🔍</span>
+              <div class="flex-1">
+                <div class="text-xs font-bold">午检</div>
+                <div class="text-[10px] text-gray-400">14:00 – 14:30 · 全班逐人</div>
+              </div>
+              <button @click="showToast('编辑时间窗口')" class="text-[10px] text-brand">编辑</button>
+            </div>
+            <div class="bg-gray-50 rounded-xl p-3 flex items-center gap-3">
+              <span class="text-lg">🧴</span>
+              <div class="flex-1">
+                <div class="text-xs font-bold">消毒记录</div>
+                <div class="text-[10px] text-gray-400">09:00 – 10:00 · 环境消毒</div>
+              </div>
+              <button @click="showToast('编辑时间窗口')" class="text-[10px] text-brand">编辑</button>
+            </div>
+            <div class="bg-gray-50 rounded-xl p-3 flex items-center gap-3">
+              <span class="text-lg">🌬️</span>
+              <div class="flex-1">
+                <div class="text-xs font-bold">通风记录</div>
+                <div class="text-[10px] text-gray-400">08:00 – 09:00 · 教室通风</div>
+              </div>
+              <button @click="showToast('编辑时间窗口')" class="text-[10px] text-brand">编辑</button>
+            </div>
+            <div class="bg-gray-50 rounded-xl p-3 flex items-center gap-3">
+              <span class="text-lg">🚶</span>
+              <div class="flex-1">
+                <div class="text-xs font-bold">离园点名</div>
+                <div class="text-[10px] text-gray-400">15:30 – 16:00 · 全班逐人</div>
+              </div>
+              <button @click="showToast('编辑时间窗口')" class="text-[10px] text-brand">编辑</button>
+            </div>
+            <div class="bg-gray-50 rounded-xl p-3 flex items-center gap-3">
+              <span class="text-lg">🔒</span>
+              <div class="flex-1">
+                <div class="text-xs font-bold">安全巡查</div>
+                <div class="text-[10px] text-gray-400">10:00 – 11:00 · 区域巡查</div>
+              </div>
+              <button @click="showToast('编辑时间窗口')" class="text-[10px] text-brand">编辑</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 系统模板库预览 -->
+      <div x-show="!scheduleEditId" class="mt-6">
+        <h3 class="font-bold text-sm mb-3 flex items-center gap-2">
+          <span>📦 系统预设模板库</span>
+          <span class="text-[10px] text-gray-400 font-normal">由平台维护，可克隆到本园使用</span>
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          <template x-for="(st, sti) in scheduleSystemTemplates" :key="sti">
+            <div class="card p-4 flex items-center gap-3 hover:shadow-md transition">
+              <div class="w-9 h-9 rounded-xl bg-grape/10 flex items-center justify-center text-grape text-sm">📋</div>
+              <div class="flex-1 min-w-0">
+                <div class="text-xs font-bold" x-text="st.name"></div>
+                <div class="text-[10px] text-gray-400" x-text="st.ageGroup + ' · ' + st.season + ' · ' + st.slotCount + ' 个环节'"></div>
+              </div>
+              <button @click="showToast('已克隆: ' + st.name)" class="text-xs px-2.5 py-1 rounded-lg bg-grape/10 text-grape font-medium hover:bg-grape/20 transition shrink-0">克隆</button>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ========== NOTIFICATION PANEL ========== -->
+<div x-show="showNotif" x-cloak class="fixed inset-0 z-50" @click.self="showNotif=false">
+  <div class="absolute inset-0 bg-black/10" @click="showNotif=false"></div>
+  <div x-show="showNotif" class="slide-enter absolute right-0 top-0 bottom-0 w-[380px] bg-white shadow-2xl flex flex-col">
+    <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+      <h2 class="font-bold text-base">通知中心</h2>
+      <div class="flex items-center gap-3">
+        <button @click="showToast('已全部标记已读')" class="text-xs text-grape hover:underline">全部已读</button>
+        <button @click="showNotif=false" class="p-1 hover:bg-gray-100 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="flex border-b border-gray-100">
+      <template x-for="tab in ['全部','待办','系统']" :key="tab">
+        <button @click="notifTab=tab" class="flex-1 py-2.5 text-sm font-medium transition" :class="notifTab===tab?'text-brand border-b-2 border-brand':'text-gray-400 hover:text-gray-600'" x-text="tab"></button>
+      </template>
+    </div>
+    <div class="flex-1 overflow-y-auto p-4 space-y-3">
+      <template x-for="(n,nIdx) in filteredNotifs" :key="n.id">
+        <div class="rounded-xl p-3.5 text-sm transition" :class="[n.isNew?'notif-slide':'', n.type==='alert'?'bg-red-50 border-l-[3px] border-red-400':n.type==='achievement'?'bg-amber-50 border border-honey/30':n.type==='system'?'bg-gray-50':'bg-blue-50']">
+          <div class="flex items-start gap-2">
+            <template x-if="n.type==='alert'">
+              <span class="w-2 h-2 rounded-full bg-red-500 mt-1.5 animate-pulse flex-shrink-0"></span>
+            </template>
+            <div class="flex-1">
+              <p class="font-medium" :class="n.type==='alert'?'text-red-700':n.type==='achievement'?'text-amber-800':n.type==='system'?'text-gray-500':'text-gray-700'" x-text="n.text"></p>
+              <template x-if="n.stat">
+                <p class="text-lg font-bold mt-1" :class="n.statColor||'text-gray-800'" x-text="n.stat"></p>
+              </template>
+              <template x-if="n.actions">
+                <div class="flex gap-2 mt-2">
+                  <template x-for="a in n.actions" :key="a.label">
+                    <button @click="showToast(a.label+'已执行')" class="text-xs px-3 py-1 rounded-lg font-medium" :class="a.primary?'bg-brand text-white':'bg-gray-200 text-gray-600'" x-text="a.label"></button>
+                  </template>
+                </div>
+              </template>
+              <p class="text-[10px] text-gray-400 mt-1.5" x-text="n.time"></p>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+</div>
+
+<!-- ========== AI ASSISTANT FAB ========== -->
+<div class="fixed bottom-24 right-6 z-[55]" x-data="{
+  aiChatOpen:false, aiChatTyping:false, aiChatDisplay:'', aiChatIsTyping:false, _chatTimer:null,
+  typeAiChat(fullText) {
+    if(this._chatTimer){ clearTimeout(this._chatTimer); this._chatTimer=null; }
+    this.aiChatDisplay=''; this.aiChatTyping=true; this.aiChatIsTyping=false;
+    let idx=0; const chars=[...fullText]; const speed=30;
+    const tick=()=>{
+      if(idx>=chars.length){ this.aiChatIsTyping=false; this._chatTimer=null; return; }
+      if(idx===0){ this.aiChatTyping=false; this.aiChatIsTyping=true; }
+      this.aiChatDisplay+=chars[idx]; idx++;
+      this._chatTimer=setTimeout(tick, speed);
+    };
+    this._chatTimer=setTimeout(tick, 900);
+  }
+}">
+  <div x-show="aiChatOpen" x-transition class="mb-3 w-[340px] card shadow-2xl border border-grape/10 overflow-hidden">
+    <div class="px-4 py-3 bg-gradient-to-r from-grape to-grape/80 text-white flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.09 6.26L20.18 10l-6.09 1.74L12 18l-2.09-6.26L3.82 10l6.09-1.74L12 2z"/></svg>
+        <span class="text-sm font-bold">AI 助手</span>
+      </div>
+      <button @click="aiChatOpen=false" class="hover:bg-white/20 p-1 rounded"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+    <div class="p-4 space-y-3 max-h-[300px] overflow-y-auto bg-gray-50/50">
+      <div class="flex gap-2">
+        <div class="w-6 h-6 rounded-full bg-grape/10 flex items-center justify-center shrink-0"><svg width="12" height="12" viewBox="0 0 24 24" fill="#7b62e2"><path d="M12 2l2.09 6.26L20.18 10l-6.09 1.74L12 18l-2.09-6.26L3.82 10l6.09-1.74L12 2z"/></svg></div>
+        <div class="card px-3 py-2 text-sm text-gray-600 shadow-sm">您好，李园长！我是炫兜 AI 助手，可以帮您分析园所数据、解读质量趋势。试试问我问题：</div>
+      </div>
+      <div class="flex flex-wrap gap-1.5 pl-8">
+        <button @click="typeAiChat('根据本周数据，中二班需要重点关注：观察记录仅 3 条（全园最低），且 2 项整改逾期。建议今天与王丽老师约谈，帮助制定本周补录计划。')" class="text-xs bg-white border border-grape/20 text-grape px-2.5 py-1 rounded-full hover:bg-grape/5 transition">本周哪个班需要重点关注？</button>
+        <button @click="typeAiChat('本周教案提交率 80%（12/15），较上周提升 5%。未提交教师：王丽（中二班）、马超（小一班）、周杰（大二班）。建议发送催办通知并在周五前完成闭环。')" class="text-xs bg-white border border-grape/20 text-grape px-2.5 py-1 rounded-full hover:bg-grape/5 transition">教案完成情况如何？</button>
+      </div>
+      <div x-show="aiChatTyping" class="flex gap-2">
+        <div class="w-6 h-6 rounded-full bg-grape/10 flex items-center justify-center shrink-0"><svg width="12" height="12" viewBox="0 0 24 24" fill="#7b62e2"><path d="M12 2l2.09 6.26L20.18 10l-6.09 1.74L12 18l-2.09-6.26L3.82 10l6.09-1.74L12 2z"/></svg></div>
+        <div class="card px-3 py-2 shadow-sm flex items-center gap-1.5"><span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span></div>
+      </div>
+      <div x-show="aiChatDisplay && !aiChatTyping" class="flex gap-2" x-transition>
+        <div class="w-6 h-6 rounded-full bg-grape/10 flex items-center justify-center shrink-0"><svg width="12" height="12" viewBox="0 0 24 24" fill="#7b62e2"><path d="M12 2l2.09 6.26L20.18 10l-6.09 1.74L12 18l-2.09-6.26L3.82 10l6.09-1.74L12 2z"/></svg></div>
+        <div class="card px-3 py-2 text-sm text-gray-600 shadow-sm leading-relaxed"><span x-text="aiChatDisplay"></span><span x-show="aiChatIsTyping" class="inline-block w-[2px] h-[14px] bg-grape ml-0.5 align-middle" style="animation:aiTypeCursor .6s step-end infinite"></span></div>
+      </div>
+    </div>
+  </div>
+  <button @click="aiChatOpen=!aiChatOpen" class="w-14 h-14 rounded-full bg-gradient-to-br from-grape to-grape/80 text-white shadow-lg shadow-grape/30 flex items-center justify-center hover:shadow-xl transition-shadow relative">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.09 6.26L20.18 10l-6.09 1.74L12 18l-2.09-6.26L3.82 10l6.09-1.74L12 2z"/><path d="M18 7l1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3z" opacity=".6"/></svg>
+    <span class="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-jade ai-fab-ring"></span>
+  </button>
+</div>
+
+<!-- ========== TOAST ========== -->
+<div class="fixed bottom-6 right-6 z-[60] space-y-2">
+  <template x-for="t in toasts" :key="t.id">
+    <div class="toast-enter card px-5 py-3 flex items-center gap-3 shadow-lg border border-gray-100">
+      <svg class="w-4 h-4 text-jade flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+      <span class="text-sm" x-text="t.msg"></span>
+    </div>
+  </template>
+</div>
+
+<!-- ========== APP SCRIPT ========== -->
+<script>
+function app() {
+  return {
+    currentPage: 'dashboard',
+    showNotif: false,
+    notifTab: '全部',
+    classDetail: null,
+    selectedTeacher: null,
+    toasts: [],
+    toastId: 0,
+    notifId: 100,
+
+    aiInsightHidden: false,
+    aiAlertDismissed: false,
+    aiInsightTyping: false,
+    aiInsightDisplay: [],
+    aiInsights: [
+      '大班组观察记录连续 2 周下降 18%，中二班尤为突出（仅 3 条），建议约谈主班教师。',
+      '中一班户外活动占比低于园均值 15%，可能受场地轮转影响，建议调整本周排班。',
+      '全园 AI 采纳率较上月提升 8 个百分点，大一班（90%）为最佳实践，可安排经验分享。',
+    ],
+    aiGapScanning: false,
+    aiGapDisplay: [],
+    aiGapSrcResults: [
+      {name:'游戏活动 — 区域观察记录不足', level:'缺口大'},
+      {name:'观察评估 — 个案追踪覆盖率低', level:'缺口大'},
+      {name:'教研活动 — 本学期记录仅 5 份', level:'需补充'},
+      {name:'安全管理 — 消防月检记录缺失', level:'需补充'},
+    ],
+
+    get pageTitle() {
+      return { dashboard:'今日全景', classes:'班级视图', teachers:'教师视图', evaluation:'迎评总控', rectification:'整改中心' }[this.currentPage] || '';
+    },
+
+    get todayStr() {
+      const d = new Date();
+      const weekDay = ['日','一','二','三','四','五','六'][d.getDay()];
+      return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日 星期'+weekDay;
+    },
+
+    sidebarItems: [
+      { page:'dashboard', label:'今日全景', badge:null, icon:'<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>' },
+      { page:'classes', label:'班级视图', badge:null, icon:'<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M9 22V12h6v10"/></svg>' },
+      { page:'teachers', label:'教师视图', badge:null, icon:'<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>' },
+      { page:'evaluation', label:'迎评总控', badge:null, icon:'<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>' },
+      { page:'rectification', label:'整改中心', badge:'3', icon:'<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' },
+      { page:'schedule', label:'作息管理', badge:null, icon:'<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>' },
+    ],
+
+    urgentItems: [
+      { desc:'大一班家长投诉未回复（超48小时）', scope:'大一班 · 张敏家长', severity:'red', done:false },
+      { desc:'小一班3名幼儿晨检缺勤未标记', scope:'小一班 · 今日晨检', severity:'red', done:false },
+      { desc:'王丽教师保育员证到期未续', scope:'中二班 · 教师资质', severity:'amber', done:false },
+      { desc:'消防设备月检逾期3天', scope:'全园 · 安全巡检', severity:'red', done:false },
+      { desc:'中二班区域游戏材料不足整改超期', scope:'中二班 · 迎评整改', severity:'amber', done:false },
+    ],
+
+    weekProgress: [
+      { label:'教案提交', current:12, total:15, pct:80 },
+      { label:'安全巡检', current:3, total:5, pct:60 },
+      { label:'家园沟通', current:45, total:50, pct:90 },
+      { label:'卫生消毒记录', current:18, total:20, pct:90 },
+      { label:'膳食记录', current:14, total:14, pct:100 },
+    ],
+
+    classes: [
+      { name:'中一班', teachers:['陈思','刘洋'], quality:86, attendance:28, total:30, observations:8, records:12, risks:0, status:'good', alerts:[],
+        focusChildren:[{name:'王小明',note:'近期情绪波动，需关注家庭情况'},{name:'李芳芳',note:'语言发展偏慢，已启动个案追踪'}],
+        riskItems:[], timeline:[{time:'7:45',event:'晨检完成'},{time:'8:10',event:'晨圈活动'},{time:'8:45',event:'集体教学 · 数学'},{time:'9:15',event:'区域自主游戏'},{time:'10:00',event:'户外活动'},{time:'11:00',event:'午餐准备'}],
+        teacherStats:[{name:'陈思',obs:5,plans:'3/3',aiRate:'82%'},{name:'刘洋',obs:3,plans:'2/3',aiRate:'75%'}],
+        inspection:[{label:'计划教案',pct:90},{label:'观察记录',pct:85},{label:'区域游戏',pct:80},{label:'健康安全',pct:95},{label:'家园共育',pct:88}] },
+      { name:'中二班', teachers:['王丽','赵强'], quality:58, attendance:26, total:30, observations:3, records:5, risks:2, status:'warn', alerts:['观察记录严重不足','区域材料待补充'],
+        focusChildren:[{name:'张浩',note:'攻击性行为频发，需行为干预'},{name:'周莉',note:'过敏体质，需特殊膳食关注'}],
+        riskItems:['区域游戏材料不足','教案完成率低于60%'], timeline:[{time:'7:45',event:'晨检完成'},{time:'8:10',event:'晨圈活动'},{time:'8:45',event:'集体教学 · 语言'},{time:'9:15',event:'区域自主游戏'},{time:'10:00',event:'户外活动'},{time:'11:00',event:'午餐准备'}],
+        teacherStats:[{name:'王丽',obs:2,plans:'1/3',aiRate:'45%'},{name:'赵强',obs:1,plans:'1/3',aiRate:'50%'}],
+        inspection:[{label:'计划教案',pct:50},{label:'观察记录',pct:35},{label:'区域游戏',pct:40},{label:'健康安全',pct:70},{label:'家园共育',pct:60}] },
+      { name:'大一班', teachers:['张敏','孙浩'], quality:90, attendance:30, total:32, observations:12, records:18, risks:1, status:'good', alerts:['家长投诉待回复'],
+        focusChildren:[{name:'刘星',note:'数学思维突出，建议进阶引导'},{name:'陈雨',note:'社交退缩，融合游戏支持中'}],
+        riskItems:['家长投诉超48小时未回复'], timeline:[{time:'7:45',event:'晨检完成'},{time:'8:10',event:'晨圈 · 主题分享'},{time:'8:45',event:'集体教学 · 科学探究'},{time:'9:15',event:'区域自主游戏'},{time:'10:00',event:'户外体育'},{time:'11:00',event:'午餐准备'}],
+        teacherStats:[{name:'张敏',obs:7,plans:'3/3',aiRate:'90%'},{name:'孙浩',obs:5,plans:'3/3',aiRate:'85%'}],
+        inspection:[{label:'计划教案',pct:95},{label:'观察记录',pct:92},{label:'区域游戏',pct:90},{label:'健康安全',pct:88},{label:'家园共育',pct:85}] },
+      { name:'大二班', teachers:['林芳','周杰'], quality:82, attendance:29, total:31, observations:7, records:10, risks:0, status:'good', alerts:[],
+        focusChildren:[{name:'黄磊',note:'近期食欲下降，保健关注中'}],
+        riskItems:[], timeline:[{time:'7:45',event:'晨检完成'},{time:'8:10',event:'晨圈活动'},{time:'8:45',event:'集体教学 · 艺术'},{time:'9:15',event:'区域自主游戏'},{time:'10:00',event:'户外活动'},{time:'11:00',event:'午餐准备'}],
+        teacherStats:[{name:'林芳',obs:4,plans:'3/3',aiRate:'78%'},{name:'周杰',obs:3,plans:'2/3',aiRate:'72%'}],
+        inspection:[{label:'计划教案',pct:85},{label:'观察记录',pct:78},{label:'区域游戏',pct:82},{label:'健康安全',pct:90},{label:'家园共育',pct:80}] },
+      { name:'小一班', teachers:['吴婷','马超'], quality:68, attendance:25, total:28, observations:4, records:6, risks:1, status:'warn', alerts:['3名幼儿缺勤未说明'],
+        focusChildren:[{name:'杨晨',note:'入园适应期，分离焦虑明显'},{name:'郑雪',note:'如厕自理能力待培养'},{name:'罗伟',note:'午睡困难，需安抚策略'}],
+        riskItems:['缺勤幼儿家长未联系'], timeline:[{time:'7:45',event:'晨检完成'},{time:'8:10',event:'过渡活动 · 手指游戏'},{time:'8:30',event:'生活活动 · 如厕洗手'},{time:'9:00',event:'集体教学 · 认知'},{time:'9:30',event:'自由游戏'},{time:'10:00',event:'户外活动'},{time:'11:00',event:'午餐准备'}],
+        teacherStats:[{name:'吴婷',obs:3,plans:'2/3',aiRate:'65%'},{name:'马超',obs:1,plans:'1/3',aiRate:'55%'}],
+        inspection:[{label:'计划教案',pct:65},{label:'观察记录',pct:55},{label:'区域游戏',pct:60},{label:'健康安全',pct:75},{label:'家园共育',pct:70}] },
+      { name:'小二班', teachers:['何静','郭鹏'], quality:84, attendance:27, total:28, observations:6, records:9, risks:0, status:'good', alerts:[],
+        focusChildren:[{name:'徐明',note:'精细动作发展良好，可提供更多挑战'}],
+        riskItems:[], timeline:[{time:'7:45',event:'晨检完成'},{time:'8:10',event:'过渡活动 · 音乐律动'},{time:'8:30',event:'生活活动 · 点心'},{time:'9:00',event:'集体教学 · 语言'},{time:'9:30',event:'自由游戏'},{time:'10:00',event:'户外活动'},{time:'11:00',event:'午餐准备'}],
+        teacherStats:[{name:'何静',obs:4,plans:'3/3',aiRate:'80%'},{name:'郭鹏',obs:2,plans:'2/3',aiRate:'70%'}],
+        inspection:[{label:'计划教案',pct:88},{label:'观察记录',pct:80},{label:'区域游戏',pct:85},{label:'健康安全',pct:90},{label:'家园共育',pct:82}] },
+    ],
+
+    teachers: [
+      { name:'陈思', className:'中一班', role:'主班', obs:18, records:22, aiRate:82, archiveRate:90, online:true, color:'#f07f45' },
+      { name:'刘洋', className:'中一班', role:'副班', obs:14, records:16, aiRate:75, archiveRate:85, online:true, color:'#7b62e2' },
+      { name:'王丽', className:'中二班', role:'主班', obs:6, records:8, aiRate:45, archiveRate:52, online:false, color:'#d9921f' },
+      { name:'赵强', className:'中二班', role:'副班', obs:5, records:6, aiRate:50, archiveRate:48, online:true, color:'#28956f' },
+      { name:'张敏', className:'大一班', role:'主班', obs:24, records:28, aiRate:90, archiveRate:95, online:true, color:'#e25d7b' },
+      { name:'孙浩', className:'大一班', role:'副班', obs:20, records:24, aiRate:85, archiveRate:92, online:true, color:'#5ba3e2' },
+      { name:'林芳', className:'大二班', role:'主班', obs:16, records:18, aiRate:78, archiveRate:82, online:true, color:'#9b62e2' },
+      { name:'周杰', className:'大二班', role:'副班', obs:12, records:14, aiRate:72, archiveRate:78, online:false, color:'#e29b45' },
+      { name:'吴婷', className:'小一班', role:'主班', obs:10, records:12, aiRate:65, archiveRate:68, online:true, color:'#45c9a8' },
+      { name:'马超', className:'小一班', role:'副班', obs:4, records:5, aiRate:55, archiveRate:50, online:false, color:'#e24576' },
+      { name:'何静', className:'小二班', role:'主班', obs:15, records:17, aiRate:80, archiveRate:88, online:true, color:'#6295e2' },
+      { name:'郭鹏', className:'小二班', role:'副班', obs:9, records:11, aiRate:70, archiveRate:75, online:true, color:'#45e2a8' },
+    ],
+
+    sortTeachers(key) {
+      const sorted = [...this.teachers];
+      sorted.sort((a,b) => key==='name' ? a.name.localeCompare(b.name,'zh') : b[key]-a[key]);
+      this.teachers = sorted;
+    },
+
+    scheduleTemplates: [
+      { id:'t1', name:'中班夏令作息', ageGroup:'中班', season:'夏令', status:'active', slotCount:9, outdoorMin:45, compliance:true, usedBy:['中一班','中二班'],
+        slots: [
+          { title:'晨间接待', type:'reception', start:'07:30', end:'08:45', icon:'☀️', color:'#f59e0b', hasContent:false },
+          { title:'集体教学', type:'group', start:'08:45', end:'09:15', icon:'📖', color:'#f07f45', hasContent:true },
+          { title:'区域活动', type:'zone', start:'09:15', end:'10:00', icon:'🧩', color:'#7b62e2', hasContent:true },
+          { title:'点心+过渡', type:'transition', start:'10:00', end:'10:15', icon:'🍎', color:'#9ca3af', hasContent:false },
+          { title:'户外活动', type:'outdoor', start:'10:15', end:'11:00', icon:'🌳', color:'#28956f', hasContent:true },
+          { title:'午餐', type:'meal', start:'11:00', end:'12:00', icon:'🍚', color:'#d97706', hasContent:false },
+          { title:'午睡', type:'nap', start:'12:00', end:'14:00', icon:'😴', color:'#6366f1', hasContent:false },
+          { title:'区域/游戏', type:'zone', start:'14:00', end:'15:30', icon:'🎨', color:'#7b62e2', hasContent:true },
+          { title:'午点+离园准备', type:'departure', start:'15:30', end:'16:00', icon:'🧹', color:'#9ca3af', hasContent:false },
+        ]},
+      { id:'t2', name:'中班冬令作息', ageGroup:'中班', season:'冬令', status:'draft', slotCount:9, outdoorMin:40, compliance:false, usedBy:[],
+        slots: [
+          { title:'晨间接待', type:'reception', start:'08:00', end:'09:00', icon:'☀️', color:'#f59e0b', hasContent:false },
+          { title:'集体教学', type:'group', start:'09:00', end:'09:25', icon:'📖', color:'#f07f45', hasContent:true },
+          { title:'区域活动', type:'zone', start:'09:25', end:'10:00', icon:'🧩', color:'#7b62e2', hasContent:true },
+          { title:'点心+过渡', type:'transition', start:'10:00', end:'10:15', icon:'🍎', color:'#9ca3af', hasContent:false },
+          { title:'户外活动', type:'outdoor', start:'10:15', end:'10:55', icon:'🌳', color:'#28956f', hasContent:true },
+          { title:'午餐', type:'meal', start:'11:00', end:'12:00', icon:'🍚', color:'#d97706', hasContent:false },
+          { title:'午睡', type:'nap', start:'12:00', end:'14:30', icon:'😴', color:'#6366f1', hasContent:false },
+          { title:'区域/游戏', type:'zone', start:'14:30', end:'15:30', icon:'🎨', color:'#7b62e2', hasContent:true },
+          { title:'午点+离园', type:'departure', start:'15:30', end:'15:50', icon:'🧹', color:'#9ca3af', hasContent:false },
+        ]},
+      { id:'t3', name:'大班夏令作息', ageGroup:'大班', season:'夏令', status:'active', slotCount:10, outdoorMin:60, compliance:true, usedBy:['大一班','大二班'],
+        slots: [
+          { title:'晨间接待', type:'reception', start:'07:30', end:'08:30', icon:'☀️', color:'#f59e0b', hasContent:false },
+          { title:'集体教学', type:'group', start:'08:30', end:'09:00', icon:'📖', color:'#f07f45', hasContent:true },
+          { title:'区域活动', type:'zone', start:'09:00', end:'09:45', icon:'🧩', color:'#7b62e2', hasContent:true },
+          { title:'点心+过渡', type:'transition', start:'09:45', end:'10:00', icon:'🍎', color:'#9ca3af', hasContent:false },
+          { title:'户外活动', type:'outdoor', start:'10:00', end:'11:00', icon:'🌳', color:'#28956f', hasContent:true },
+          { title:'午餐', type:'meal', start:'11:00', end:'12:00', icon:'🍚', color:'#d97706', hasContent:false },
+          { title:'午睡', type:'nap', start:'12:00', end:'13:45', icon:'😴', color:'#6366f1', hasContent:false },
+          { title:'幼小衔接', type:'group', start:'13:45', end:'14:15', icon:'✏️', color:'#e25d7b', hasContent:true },
+          { title:'区域/游戏', type:'zone', start:'14:15', end:'15:30', icon:'🎨', color:'#7b62e2', hasContent:true },
+          { title:'午点+离园准备', type:'departure', start:'15:30', end:'16:00', icon:'🧹', color:'#9ca3af', hasContent:false },
+        ]},
+      { id:'t4', name:'小班夏令作息', ageGroup:'小班', season:'夏令', status:'active', slotCount:9, outdoorMin:50, compliance:true, usedBy:['小一班','小二班'],
+        slots: [
+          { title:'晨间接待', type:'reception', start:'07:30', end:'09:00', icon:'☀️', color:'#f59e0b', hasContent:false },
+          { title:'集体教学', type:'group', start:'09:00', end:'09:15', icon:'📖', color:'#f07f45', hasContent:true },
+          { title:'自由游戏', type:'zone', start:'09:15', end:'10:00', icon:'🧸', color:'#7b62e2', hasContent:false },
+          { title:'点心+过渡', type:'transition', start:'10:00', end:'10:20', icon:'🍎', color:'#9ca3af', hasContent:false },
+          { title:'户外活动', type:'outdoor', start:'10:20', end:'11:10', icon:'🌳', color:'#28956f', hasContent:true },
+          { title:'午餐', type:'meal', start:'11:10', end:'12:00', icon:'🍚', color:'#d97706', hasContent:false },
+          { title:'午睡', type:'nap', start:'12:00', end:'14:30', icon:'😴', color:'#6366f1', hasContent:false },
+          { title:'区域/游戏', type:'zone', start:'14:30', end:'15:30', icon:'🎨', color:'#7b62e2', hasContent:true },
+          { title:'午点+离园准备', type:'departure', start:'15:30', end:'16:00', icon:'🧹', color:'#9ca3af', hasContent:false },
+        ]},
+    ],
+    scheduleFilterAge: '全部',
+    scheduleFilterSeason: '全部',
+    scheduleEditId: '',
+    scheduleSystemTemplates: [
+      { name:'公办标准 · 中班夏令', ageGroup:'中班', season:'夏令', slotCount:9 },
+      { name:'公办标准 · 中班冬令', ageGroup:'中班', season:'冬令', slotCount:9 },
+      { name:'公办标准 · 大班夏令', ageGroup:'大班', season:'夏令', slotCount:10 },
+      { name:'公办标准 · 小班夏令', ageGroup:'小班', season:'夏令', slotCount:9 },
+      { name:'蒙台梭利 · 中班全年', ageGroup:'中班', season:'全年', slotCount:7 },
+      { name:'半日制 · 大班冬令', ageGroup:'大班', season:'冬令', slotCount:6 },
+    ],
+
+    get filteredScheduleTemplates() {
+      return this.scheduleTemplates.filter(t => {
+        if (this.scheduleFilterAge !== '全部' && t.ageGroup !== this.scheduleFilterAge) return false;
+        if (this.scheduleFilterSeason !== '全部' && t.season !== this.scheduleFilterSeason) return false;
+        return true;
+      });
+    },
+
+    get editingTemplate() {
+      return this.scheduleTemplates.find(t => t.id === this.scheduleEditId) || null;
+    },
+
+    evalDimensions: [
+      { name:'办园方向', pct:90, open:false, subs:[
+        {name:'办学理念与规划',evidence:18,status:'达标'},{name:'依法办园',evidence:12,status:'达标'},{name:'党建与文化',evidence:8,status:'达标'}]},
+      { name:'保育与安全', pct:85, open:false, subs:[
+        {name:'卫生保健',evidence:22,status:'达标'},{name:'食品安全',evidence:15,status:'达标'},{name:'安全管理',evidence:10,status:'部分达标'}]},
+      { name:'教育过程', pct:72, open:true, subs:[
+        {name:'课程实施',evidence:12,status:'部分达标'},{name:'游戏活动',evidence:8,status:'待整改'},{name:'观察评估',evidence:6,status:'待整改'}]},
+      { name:'环境条件', pct:88, open:false, subs:[
+        {name:'园舍场地',evidence:14,status:'达标'},{name:'设施设备',evidence:11,status:'达标'}]},
+      { name:'队伍建设', pct:76, open:false, subs:[
+        {name:'师资配备',evidence:10,status:'达标'},{name:'教师培训',evidence:8,status:'部分达标'},{name:'师德师风',evidence:9,status:'达标'},{name:'教研活动',evidence:5,status:'待整改'}]},
+      { name:'内部管理', pct:82, open:false, subs:[
+        {name:'制度建设',evidence:13,status:'达标'},{name:'财务管理',evidence:10,status:'达标'},{name:'信息化管理',evidence:6,status:'部分达标'}]},
+    ],
+
+    kanban: {
+      todo: [
+        { title:'游戏区域材料补充清单', source:'教育过程', assignee:'王丽', deadline:'3/22', priority:'P0' },
+        { title:'消防设备月度检查', source:'安全管理', assignee:'赵强', deadline:'3/20', priority:'P0' },
+        { title:'教研活动记录归档', source:'队伍建设', assignee:'林芳', deadline:'3/25', priority:'P1' },
+      ],
+      inProgress: [
+        { title:'观察记录模板优化', source:'教育过程', assignee:'张敏', deadline:'3/23', priority:'P1' },
+        { title:'教师资质证书更新', source:'队伍建设', assignee:'王丽', deadline:'3/21', priority:'P0' },
+      ],
+      done: [
+        { title:'膳食公示栏更新', source:'保育安全', assignee:'何静', deadline:'3/15', priority:'P1' },
+        { title:'晨检记录电子化', source:'卫生保健', assignee:'吴婷', deadline:'3/12', priority:'P1' },
+        { title:'走廊安全标识更换', source:'安全管理', assignee:'郭鹏', deadline:'3/10', priority:'P0' },
+        { title:'学期教学计划提交', source:'课程实施', assignee:'陈思', deadline:'3/08', priority:'P1' },
+      ],
+    },
+
+    notifications: [
+      { id:1, type:'alert', tab:'待办', text:'大一班家长投诉超48小时未回复', time:'3分钟前', isNew:false },
+      { id:2, type:'data', tab:'系统', text:'今日出勤率', stat:'96.5%', statColor:'text-jade', time:'1小时前', isNew:false },
+      { id:3, type:'action', tab:'待办', text:'请假审批: 周雪 事假1天', actions:[{label:'批准',primary:true},{label:'拒绝',primary:false}], time:'今天 09:30', isNew:false },
+      { id:4, type:'achievement', tab:'系统', text:'大二班连续30天全勤！', time:'今天 08:00', isNew:false },
+      { id:5, type:'system', tab:'系统', text:'数据已备份 03:00', time:'今天 03:00', isNew:false },
+    ],
+
+    autoNotifs: [
+      { type:'data', tab:'系统', text:'午餐用餐率', stat:'98.2%', statColor:'text-jade' },
+      { type:'alert', tab:'待办', text:'小二班户外活动因天气取消' },
+      { type:'action', tab:'待办', text:'采购审批: 美工区颜料 ¥320', actions:[{label:'批准',primary:true},{label:'拒绝',primary:false}] },
+      { type:'system', tab:'系统', text:'教师工作量周报已生成' },
+      { type:'achievement', tab:'系统', text:'陈思老师本月观察记录数达标！' },
+      { type:'data', tab:'系统', text:'本周教案提交进度', stat:'80%', statColor:'text-brand' },
+    ],
+    autoNotifIdx: 0,
+
+    get filteredNotifs() {
+      if (this.notifTab==='全部') return this.notifications;
+      return this.notifications.filter(n=>n.tab===this.notifTab);
+    },
+
+    openClassDetail(c) { this.classDetail = c; },
+
+    showToast(msg) {
+      const id = ++this.toastId;
+      this.toasts.push({id, msg});
+      setTimeout(()=>{ this.toasts = this.toasts.filter(t=>t.id!==id); }, 2500);
+    },
+
+    refreshAiInsight() {
+      this.aiInsightTyping = true;
+      this.aiInsightDisplay = [];
+      const speed = 25;
+      let lineIdx = 0;
+      const typeLine = () => {
+        if (lineIdx >= this.aiInsights.length) { this.aiInsightTyping = false; return; }
+        const full = [...this.aiInsights[lineIdx]];
+        this.aiInsightDisplay.push({ text: '', typing: true });
+        let ci = 0;
+        const ref = this.aiInsightDisplay;
+        const li = ref.length - 1;
+        const nextChar = () => {
+          if (ci >= full.length) {
+            ref[li].typing = false;
+            lineIdx++;
+            setTimeout(typeLine, 300);
+            return;
+          }
+          ref[li].text += full[ci]; ci++;
+          setTimeout(nextChar, speed);
+        };
+        setTimeout(nextChar, 200);
+      };
+      setTimeout(typeLine, 600);
+    },
+
+    runAiGapScan() {
+      this.aiGapScanning = true;
+      this.aiGapDisplay = [];
+      const items = this.aiGapSrcResults;
+      const speed = 28;
+      let li = 0;
+      const typeLine = () => {
+        if (li >= items.length) { this.aiGapScanning = false; return; }
+        const full = [...items[li].name];
+        const level = items[li].level;
+        this.aiGapDisplay.push({ text: '', level, typing: true });
+        let ci = 0;
+        const ref = this.aiGapDisplay;
+        const idx = ref.length - 1;
+        const nextChar = () => {
+          if (ci >= full.length) { ref[idx].typing = false; li++; setTimeout(typeLine, 250); return; }
+          ref[idx].text += full[ci]; ci++;
+          setTimeout(nextChar, speed);
+        };
+        setTimeout(nextChar, 150);
+      };
+      setTimeout(typeLine, 800);
+    },
+
+    initRadarChart() {
+      const ctx = document.getElementById('radarChart');
+      if (!ctx) return;
+      if (ctx._chartInstance) { ctx._chartInstance.destroy(); }
+      ctx._chartInstance = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels: ['办园方向','保育安全','教育过程','环境条件','队伍建设','内部管理'],
+          datasets: [
+            { label:'当前', data:[90,85,72,88,76,82], borderColor:'#7b62e2', backgroundColor:'rgba(123,98,226,0.12)', pointBackgroundColor:'#7b62e2', borderWidth:2 },
+            { label:'目标', data:[95,95,90,95,90,90], borderColor:'#d9921f', backgroundColor:'rgba(217,146,31,0.06)', pointBackgroundColor:'#d9921f', borderWidth:2, borderDash:[4,4] },
+          ]
+        },
+        options: {
+          responsive: true,
+          scales: { r:{ min:50, max:100, ticks:{stepSize:10,font:{size:10}}, pointLabels:{font:{size:11,family:'Noto Sans SC'}} }},
+          plugins: { legend:{position:'bottom',labels:{font:{size:11,family:'Noto Sans SC'},usePointStyle:true,padding:16}} }
+        }
+      });
+    },
+
+    startAutoNotifs() {
+      setInterval(() => {
+        if (this.autoNotifIdx >= this.autoNotifs.length) this.autoNotifIdx = 0;
+        const base = this.autoNotifs[this.autoNotifIdx++];
+        const n = { ...base, id: ++this.notifId, isNew: true, time: '刚刚' };
+        this.notifications.unshift(n);
+        setTimeout(() => { n.isNew = false; }, 600);
+      }, 10000);
+    },
+
+    init() {
+      this.aiInsightDisplay = this.aiInsights.map(t => ({ text: t, typing: false }));
+      this.$nextTick(() => {
+        this.initRadarChart();
+        this.startAutoNotifs();
+        this.$watch('currentPage', (val) => {
+          if (val === 'dashboard') {
+            this.$nextTick(() => this.initRadarChart());
+          }
+        });
+      });
+    }
+  }
+}
+</script>
+</body>
+</html>
